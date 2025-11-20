@@ -1,14 +1,13 @@
 # Generalizations of Euler's Theorem
 
 ## Overview
-- `wolfram/PartitionBijections.wl` implements the partition families $A_k(n)$, $B_k(n)$, $E_k(n)$, $C_k(n)$, $B'_k(n)$, the stratified subsets $B'_{k,i}(n)$, $C_{k,i}(n)$, and the Section 3 generating functions along with the bijections $\psi$, $\phi$, and Glaisher’s map between $A_k$ and $B_k$ from the reference paper [*Generalizations of Euler's Theorem to $k$-regular partitions*](https://arxiv.org/abs/2511.14594).
+- `wolfram/PartitionBijections.wl` implements the partition families $A_k(n)$, $B_k(n)$, $E_k(n)$, $C_k(n)$, $B'_k(n)$, the stratified subsets $B'_{k,i}(n)$, $C_{k,i}(n)$, the Section 3 generating functions, and the $k=2$ Andrews–Kumar–Yee specializations along with the bijections $\psi$, $\phi$, and Glaisher’s map between $A_k$ and $B_k$ from the reference paper [*Generalizations of Euler's Theorem to $k$-regular partitions*](https://arxiv.org/abs/2511.14594).
 - Every public symbol follows Mathematica's package pattern so it can be loaded via `Get`/`Needs` inside `wolframscript` or Mathematica notebooks.
 - Verification utilities exhaustively check the stated bijections for bounded values of $n$ and $k$ and are designed to be easily adjustable.
-- Reference: [Generalizations of Euler's Theorem to k-regular partitions](https://arxiv.org/abs/2511.14594)
 
 ## Layout
-- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), generating-function helpers (`BPrimeGeneratingSeries`, `CkGeneratingSeries`), and the bijections $\psi$, $\phi$, and `GlaisherAkToBk` plus their inverses.
-- `wolfram/RunVerification.wl` – calls `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, and `VerifyGeneratingFunctions` over configurable ranges; exits with status $0$ on success.
+- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), generating-function helpers (`BPrimeGeneratingSeries`, `CkGeneratingSeries`), Andrews–Kumar–Yee helpers (`AndrewsKumarYeeCPartitions`, `AndrewsKumarYeeDPartitions`), and the bijections $\psi$, $\phi`, and `GlaisherAkToBk` plus their inverses.
+- `wolfram/RunVerification.wl` – calls `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, `VerifyGeneratingFunctions`, and `VerifyAndrewsKumarYee` over configurable ranges; exits with status $0$ on success.
 - `FORMULAS.md` – LaTeX-written definitions of the partition families and bijections implemented in the code.
 - `TEST_SUMMARY.md` – record of the automated verification that was executed for this delivery.
 
@@ -41,10 +40,13 @@ To change the verification depth, edit the arguments in `wolfram/RunVerification
   PartitionBijections`CkIPartitions[27, 3, 3]
   SeriesCoefficient[PartitionBijections`BPrimeGeneratingSeries[3, 12], {q, 0, 9}]
   Normal[PartitionBijections`CkGeneratingSeries[3, 8]]
+  AndrewsKumarYeeCPartitions[6]
+  AndrewsKumarYeeDPartitions[7]
   ```
 
-The verification helpers `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, and `VerifyGeneratingFunctions` return associations documenting whether the exhaustive checks succeeded plus any counterexamples if a failure occurs.
+The verification helpers `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, `VerifyGeneratingFunctions`, and `VerifyAndrewsKumarYee` return associations documenting whether the exhaustive checks succeeded plus any counterexamples if a failure occurs.
 
 ## Future Extensions
-- [ ] $k=2$ specialization helpers (status: planned) – provide convenience functions for $C(n)$ and $D(n)$ from Theorem 0.1 so that the classical Euler/Andrews–Kumar–Yee identities can be checked alongside the $k$-generalizations.
 - [ ] Bijection tracing utilities (status: planned) – surface functions that return the intermediate $\alpha$- and $\beta$-decompositions appearing in Section 2 so users can inspect every step of $\psi$ and $\phi$.
+- [ ] Weighted statistics (status: planned) – add functions to compute hook-length counts or other statistics mentioned in the references (e.g., Ballantine et al., Kim, Singh–Barman) restricted to $k$-regular/$k$-distinct partitions.
+- [ ] Generating-function proofs for $C_k/B'_k$ (status: planned) – implement symbolic manipulations that automatically transform $\sum B'_k(n)q^{n+1}$ into $\sum C_k(n)q^n$ following Equation (2.5) to cross-check the analytic proof steps.

@@ -37,6 +37,9 @@ VerifyTheorem2::usage = "VerifyTheorem2[maxN, maxK] exhaustively validates φ fo
 VerifyGlaisher::usage = "VerifyGlaisher[maxN, maxK] exhaustively validates the Glaisher bijection between A_k(n) and B_k(n).";
 VerifyStratification::usage = "VerifyStratification[maxN, maxK] confirms the disjoint union decompositions B'_k(n)=\\cup_i B'_{k,i}(n) and C_k(n)=\\cup_i C_{k,i}(n).";
 VerifyGeneratingFunctions::usage = "VerifyGeneratingFunctions[maxN, maxK] compares the symbolic generating series with enumerated counts for B'_k and C_k.";
+AndrewsKumarYeeCPartitions::usage = "AndrewsKumarYeeCPartitions[n] lists C(n) from Theorem 0.1 (largest part even, parts <= half largest distinct).";
+AndrewsKumarYeeDPartitions::usage = "AndrewsKumarYeeDPartitions[n] lists D(n) from Theorem 0.1 (smallest part repeated twice, others distinct).";
+VerifyAndrewsKumarYee::usage = "VerifyAndrewsKumarYee[maxN] checks #C(n)=#B(n) and 2*C(n)=#D(n+1).";
 
 Begin["`Private`"];
 
@@ -398,6 +401,47 @@ VerifyGeneratingFunctions[maxN_Integer?Positive, maxK_Integer?Positive] := Modul
       AppendTo[failures, <|"Family" -> "Ck", "k" -> k, "Mismatch" -> {coeffC, countsC}|>]
     ],
     {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+ClearAll[AndrewsKumarYeeCPartitions];
+AndrewsKumarYeeCPartitions[n_Integer?NonNegative] := 
+  If[n == 0, {{}}, CkPartitions[n, 2]];
+
+ClearAll[AndrewsKumarYeeDPartitions];
+AndrewsKumarYeeDPartitions[n_Integer?NonNegative] := Module[
+  {res = {}, rem, partitions},
+  Do[
+    rem = n - 2 s;
+    If[rem < 0, Break[]];
+    partitions = Select[IntegerPartitions[rem], Function[μ,
+      μ = Sort[μ, Greater];
+      AllTrue[μ, # > s &] && Length[μ] == Length[DeleteDuplicates[μ]]
+    ]];
+    res = Join[res,
+      Sort[Join[#, {s, s}], Greater] & /@ partitions
+    ],
+    {s, 0, Floor[n/2]}
+  ];
+  DeleteDuplicatesBy[res, partitionKey]
+];
+
+ClearAll[VerifyAndrewsKumarYee];
+VerifyAndrewsKumarYee[maxN_Integer?NonNegative] := Module[
+  {failures = {}, checked = 0, cCount, bCount, dCount},
+  Do[
+    checked++;
+    cCount = Length[AndrewsKumarYeeCPartitions[n + 1]];
+    bCount = Length[KRegularPartitions[n, 2]];
+    dCount = Length[AndrewsKumarYeeDPartitions[n + 1]];
+    If[cCount =!= bCount,
+      AppendTo[failures, <|"n" -> n, "Reason" -> "C vs B mismatch", "Values" -> {cCount, bCount}|>]
+    ];
+    If[2 cCount =!= dCount,
+      AppendTo[failures, <|"n" -> n, "Reason" -> "2C vs D mismatch", "Values" -> {2 cCount, dCount}|>]
+    ],
+    {n, 1, maxN}
   ];
   <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
 ];
