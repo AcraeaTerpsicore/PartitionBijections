@@ -16,6 +16,8 @@ CkPartitions::usage = "CkPartitions[n, k] lists all partitions in C_k(n).";
 
 BPrimePartitionQ::usage = "BPrimePartitionQ[partition, k] tests the B'_k(n) constraints.";
 BPrimePartitions::usage = "BPrimePartitions[n, k] lists all partitions in B'_k(n).";
+BPrimeKiPartitionQ::usage = "BPrimeKiPartitionQ[partition, k, i] tests whether the largest part equals ki-1.";
+BPrimeKiPartitions::usage = "BPrimeKiPartitions[n, k, i] lists all partitions in B'_{k,i}(n).";
 
 PsiEkToBk::usage = "PsiEkToBk[partition, k] applies the bijection ψ: E_k(n) -> B_k(n).";
 PsiBkToEk::usage = "PsiBkToEk[partition, k] applies ψ^{-1}: B_k(n) -> E_k(n).";
@@ -25,10 +27,13 @@ GlaisherBkToAk::usage = "GlaisherBkToAk[partition, k] applies the inverse biject
 
 PhiCkToBPrime::usage = "PhiCkToBPrime[partition, k] applies the bijection φ: C_k(n+1) -> B'_k(n).";
 PhiBPrimeToCk::usage = "PhiBPrimeToCk[partition, k] applies φ^{-1}: B'_k(n) -> C_k(n+1).";
+CkIPartitionQ::usage = "CkIPartitionQ[partition, k, i] tests whether the largest part equals ki.";
+CkIPartitions::usage = "CkIPartitions[n, k, i] lists all partitions in C_{k,i}(n).";
 
 VerifyTheorem4::usage = "VerifyTheorem4[maxN, maxK] exhaustively validates ψ for 1<=n<=maxN and 2<=k<=maxK.";
 VerifyTheorem2::usage = "VerifyTheorem2[maxN, maxK] exhaustively validates φ for 1<=n<=maxN and 2<=k<=maxK.";
 VerifyGlaisher::usage = "VerifyGlaisher[maxN, maxK] exhaustively validates the Glaisher bijection between A_k(n) and B_k(n).";
+VerifyStratification::usage = "VerifyStratification[maxN, maxK] confirms the disjoint union decompositions B'_k(n)=\\cup_i B'_{k,i}(n) and C_k(n)=\\cup_i C_{k,i}(n).";
 
 Begin["`Private`"];
 
@@ -130,6 +135,17 @@ CkPartitions[n_Integer?Positive, k_Integer?Positive] := Select[
   CkPartitionQ[#, k] &
 ];
 
+ClearAll[CkIPartitionQ];
+CkIPartitionQ[partition_List, k_Integer?Positive, i_Integer?Positive] := Module[
+  {sorted = Sort[partition, Greater]},
+  CkPartitionQ[partition, k] && sorted =!= {} && First[sorted] == k i
+];
+
+CkIPartitions[n_Integer?Positive, k_Integer?Positive, i_Integer?Positive] := Select[
+  CkPartitions[n, k],
+  CkIPartitionQ[#, k, i] &
+];
+
 ClearAll[BPrimePartitionQ];
 BPrimePartitionQ[partition_List, k_Integer?Positive] := Module[
   {m},
@@ -144,6 +160,17 @@ BPrimePartitionQ[partition_List, k_Integer?Positive] := Module[
 BPrimePartitions[n_Integer?NonNegative, k_Integer?Positive] := Select[
   IntegerPartitions[n],
   BPrimePartitionQ[#, k] &
+];
+
+ClearAll[BPrimeKiPartitionQ];
+BPrimeKiPartitionQ[partition_List, k_Integer?Positive, i_Integer?Positive] := Module[
+  {sorted = Sort[partition, Greater]},
+  BPrimePartitionQ[partition, k] && sorted =!= {} && First[sorted] == k i - 1
+];
+
+BPrimeKiPartitions[n_Integer?NonNegative, k_Integer?Positive, i_Integer?Positive] := Select[
+  BPrimePartitions[n, k],
+  BPrimeKiPartitionQ[#, k, i] &
 ];
 
 ClearAll[PsiEkToBk];
@@ -289,6 +316,30 @@ VerifyGlaisher[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
       ]
     ],
     {n, 1, maxN}, {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+ClearAll[VerifyStratification];
+VerifyStratification[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
+  {failures = {}, checked = 0, bPrime, cSet, maxI, unionB, unionC, compare},
+  compare[left_, right_, meta_] := If[
+    Sort[partitionKey /@ left] =!= Sort[partitionKey /@ right],
+    AppendTo[failures, Join[meta, <|"Reason" -> "Decomposition mismatch"|>]]
+  ];
+  Do[
+    checked++;
+    bPrime = BPrimePartitions[n, k];
+    maxI = Floor[(n + 1)/k];
+    unionB = Flatten[Table[BPrimeKiPartitions[n, k, i], {i, 1, maxI}], 1];
+    compare[bPrime, unionB, <|"Family" -> "BPrime", "n" -> n, "k" -> k|>];
+    If[n >= 1,
+      cSet = CkPartitions[n, k];
+      maxI = Floor[n/k];
+      unionC = Flatten[Table[CkIPartitions[n, k, i], {i, 1, maxI}], 1];
+      compare[cSet, unionC, <|"Family" -> "Ck", "n" -> n, "k" -> k|>];
+    ],
+    {n, 0, maxN}, {k, 2, maxK}
   ];
   <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
 ];
