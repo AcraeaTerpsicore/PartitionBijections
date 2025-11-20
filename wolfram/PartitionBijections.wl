@@ -1,0 +1,230 @@
+(* ::Package:: *)
+
+BeginPackage["PartitionBijections`"];
+
+KRegularPartitionQ::usage = "KRegularPartitionQ[partition, k] tests whether the partition is k-regular.";
+KRegularPartitions::usage = "KRegularPartitions[n, k] lists all k-regular partitions of n.";
+
+EkPartitionQ::usage = "EkPartitionQ[partition, k] tests the E_k(n) conditions.";
+EkPartitions::usage = "EkPartitions[n, k] lists all partitions in E_k(n).";
+
+CkPartitionQ::usage = "CkPartitionQ[partition, k] tests whether the partition lies in C_k(n).";
+CkPartitions::usage = "CkPartitions[n, k] lists all partitions in C_k(n).";
+
+BPrimePartitionQ::usage = "BPrimePartitionQ[partition, k] tests the B'_k(n) constraints.";
+BPrimePartitions::usage = "BPrimePartitions[n, k] lists all partitions in B'_k(n).";
+
+PsiEkToBk::usage = "PsiEkToBk[partition, k] applies the bijection ψ: E_k(n) -> B_k(n).";
+PsiBkToEk::usage = "PsiBkToEk[partition, k] applies ψ^{-1}: B_k(n) -> E_k(n).";
+
+PhiCkToBPrime::usage = "PhiCkToBPrime[partition, k] applies the bijection φ: C_k(n+1) -> B'_k(n).";
+PhiBPrimeToCk::usage = "PhiBPrimeToCk[partition, k] applies φ^{-1}: B'_k(n) -> C_k(n+1).";
+
+VerifyTheorem4::usage = "VerifyTheorem4[maxN, maxK] exhaustively validates ψ for 1<=n<=maxN and 2<=k<=maxK.";
+VerifyTheorem2::usage = "VerifyTheorem2[maxN, maxK] exhaustively validates φ for 1<=n<=maxN and 2<=k<=maxK.";
+
+Begin["`Private`"];
+
+ClearAll[canonicalPartition, requirePositiveK, splitOffKPower, alphaDecomposition, rebuildFromMultiplicity];
+
+canonicalPartition[parts_List] := Sort[parts, Greater];
+
+requirePositiveK[k_] /; k >= 2 := True;
+requirePositiveK[k_] := (Message[PartitionBijections::kval, k]; False);
+
+PartitionBijections::kval = "The parameter k must be an integer >= 2 (received `1`).";
+
+splitOffKPower[t_Integer?Positive, k_Integer?Positive] := Module[
+  {a = IntegerExponent[t, k]},
+  <|"Power" -> a, "Base" -> Quotient[t, k^a]|>
+];
+
+alphaDecomposition[t_Integer?Positive, k_Integer?Positive] := Module[
+  {data = splitOffKPower[t, k]},
+  ConstantArray[data["Base"], k^data["Power"]]
+];
+
+rebuildFromMultiplicity[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Positive, threshold_, comparator_] := Module[
+  {parts = {}, remaining = f, t = 0, partSize, digit},
+  While[comparator[k^t s, threshold],
+    digit = Mod[remaining, k];
+    remaining = Quotient[remaining, k];
+    If[digit > 0, parts = Join[parts, ConstantArray[s k^t, digit]]];
+    t++
+  ];
+  If[remaining > 0, parts = Join[parts, ConstantArray[s k^t, remaining]]];
+  parts
+];
+
+ClearAll[KRegularPartitionQ];
+KRegularPartitionQ[partition_List, k_Integer?Positive] := And[
+  partition =!= {},
+  VectorQ[partition, IntegerQ[#] && # > 0 &],
+  AllTrue[partition, Mod[#, k] =!= 0 &]
+];
+
+KRegularPartitions[n_Integer?NonNegative, k_Integer?Positive] := Select[
+  IntegerPartitions[n],
+  KRegularPartitionQ[#, k] &
+];
+
+ClearAll[EkPartitionQ];
+EkPartitionQ[partition_List, k_Integer?Positive] := Module[
+  {m, i, counts},
+  If[partition === {}, Return[False]];
+  m = First[partition];
+  If[Mod[m, k] == 0, Return[False]];
+  i = Ceiling[m/k];
+  counts = Counts[partition];
+  And @@ (If[#1 <= i - 1, #2 <= k - 1, True] & @@@ Normal[counts])
+];
+
+EkPartitions[n_Integer?Positive, k_Integer?Positive] := Select[
+  IntegerPartitions[n],
+  EkPartitionQ[#, k] &
+];
+
+ClearAll[CkPartitionQ];
+CkPartitionQ[partition_List, k_Integer?Positive] := Module[
+  {m, i, counts},
+  If[partition === {}, Return[False]];
+  m = First[partition];
+  If[Mod[m, k] =!= 0, Return[False]];
+  i = Quotient[m, k];
+  counts = Counts[partition];
+  And @@ (If[#1 <= i, #2 <= k - 1, True] & @@@ Normal[counts])
+];
+
+CkPartitions[n_Integer?Positive, k_Integer?Positive] := Select[
+  IntegerPartitions[n],
+  CkPartitionQ[#, k] &
+];
+
+ClearAll[BPrimePartitionQ];
+BPrimePartitionQ[partition_List, k_Integer?Positive] := Module[
+  {m},
+  If[partition === {}, Return[False]];
+  m = First[partition];
+  And[
+    Mod[m + 1, k] == 0,
+    AllTrue[partition, Mod[#, k] =!= 0 &]
+  ]
+];
+
+BPrimePartitions[n_Integer?NonNegative, k_Integer?Positive] := Select[
+  IntegerPartitions[n],
+  BPrimePartitionQ[#, k] &
+];
+
+ClearAll[PsiEkToBk];
+PsiEkToBk[partition_List, k_Integer?Positive] /; EkPartitionQ[partition, k] := canonicalPartition[
+  Flatten[alphaDecomposition[#, k] & /@ partition]
+];
+PsiEkToBk[partition_List, k_Integer?Positive] := (Message[PsiEkToBk::domain, partition, k]; $Failed);
+PsiEkToBk::domain = "The partition `1` is not in E_k(n) for k = `2`.";
+
+ClearAll[PsiBkToEk];
+PsiBkToEk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], mu1, i, counts, rebuilt},
+  mu1 = First[sorted];
+  i = Ceiling[mu1/k];
+  counts = Tally[sorted];
+  rebuilt = Flatten[rebuildFromMultiplicity[
+      #[[1]], #[[2]], k, i, (#1 < #2) &
+    ] & /@ counts];
+  canonicalPartition[rebuilt]
+];
+PsiBkToEk[partition_List, k_Integer?Positive] := (Message[PsiBkToEk::domain, partition, k]; $Failed);
+PsiBkToEk::domain = "The partition `1` is not in B_k(n) for k = `2`.";
+
+ClearAll[PhiCkToBPrime];
+PhiCkToBPrime[partition_List, k_Integer?Positive] /; CkPartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], largest, tail},
+  largest = First[sorted];
+  tail = Rest[sorted];
+  canonicalPartition[Join[{largest - 1}, Flatten[alphaDecomposition[#, k] & /@ tail]]]
+];
+PhiCkToBPrime[partition_List, k_Integer?Positive] := (Message[PhiCkToBPrime::domain, partition, k]; $Failed);
+PhiCkToBPrime::domain = "The partition `1` is not in C_k(n) for k = `2`.";
+
+ClearAll[PhiBPrimeToCk];
+PhiBPrimeToCk[partition_List, k_Integer?Positive] /; BPrimePartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], mu1, lambda1, i, counts, rebuilt},
+  mu1 = First[sorted];
+  lambda1 = mu1 + 1;
+  i = Quotient[lambda1, k];
+  counts = Tally[Rest[sorted]];
+  rebuilt = Flatten[rebuildFromMultiplicity[
+      #[[1]], #[[2]], k, i, (#1 <= #2) &
+    ] & /@ counts];
+  canonicalPartition[Join[{lambda1}, rebuilt]]
+];
+PhiBPrimeToCk[partition_List, k_Integer?Positive] := (Message[PhiBPrimeToCk::domain, partition, k]; $Failed);
+PhiBPrimeToCk::domain = "The partition `1` is not in B'_k(n) for k = `2`.";
+
+ClearAll[partitionKey];
+partitionKey[partition_List] := StringRiffle[partition, ","];
+
+scanFailures[pairs_, forward_, backward_, k_] := Module[
+  {forwardImages, backwardImages},
+  forwardImages = forward /@ pairs["Domain"];
+  backwardImages = backward /@ pairs["Codomain"];
+  <|
+    "ForwardSurjective" -> Sort[partitionKey /@ forwardImages] === Sort[partitionKey /@ pairs["Codomain"]],
+    "BackwardSurjective" -> Sort[partitionKey /@ backwardImages] === Sort[partitionKey /@ pairs["Domain"]],
+    "ForwardFixedPoints" -> TrueQ[partitionKey /@ (backward /@ forwardImages) == partitionKey /@ pairs["Domain"]],
+    "BackwardFixedPoints" -> TrueQ[partitionKey /@ (forward /@ backwardImages) == partitionKey /@ pairs["Codomain"]]
+  |>
+];
+
+ClearAll[VerifyTheorem4];
+VerifyTheorem4[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
+  {failures = {}, checked = 0, details},
+  Do[
+    With[{b = KRegularPartitions[n, k], e = EkPartitions[n, k]},
+      checked++;
+      If[Length[b] =!= Length[e],
+        AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Cardinality mismatch"|>],
+        details = scanFailures[
+          <|"Domain" -> e, "Codomain" -> b|>,
+          (PsiEkToBk[#, k] &),
+          (PsiBkToEk[#, k] &),
+          k
+        ];
+        If[!And @@ Values[details],
+          AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Bijection failure", "Details" -> details|>]
+        ]
+      ]
+    ],
+    {n, 1, maxN}, {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+ClearAll[VerifyTheorem2];
+VerifyTheorem2[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
+  {failures = {}, checked = 0, details, c, bPrime},
+  Do[
+    c = CkPartitions[n + 1, k];
+    bPrime = BPrimePartitions[n, k];
+    checked++;
+    If[Length[c] =!= Length[bPrime],
+      AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Cardinality mismatch"|>],
+      details = scanFailures[
+        <|"Domain" -> c, "Codomain" -> bPrime|>,
+        (PhiCkToBPrime[#, k] &),
+        (PhiBPrimeToCk[#, k] &),
+        k
+      ];
+      If[!And @@ Values[details],
+        AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Bijection failure", "Details" -> details|>]
+      ]
+    ],
+    {n, 0, maxN}, {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+End[];
+
+EndPackage[];
