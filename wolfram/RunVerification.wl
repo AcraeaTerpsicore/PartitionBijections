@@ -1,6 +1,6 @@
 (* ::Package:: *)
 
-Module[{root, pkg, thm4, thm2, glaisher, strat, results, success},
+Module[{root, pkg, thm4, thm2, glaisher, strat, gfs, results, success},
   root = DirectoryName[$InputFileName];
   pkg = FileNameJoin[{root, "PartitionBijections.wl"}];
   Get[pkg];
@@ -8,7 +8,8 @@ Module[{root, pkg, thm4, thm2, glaisher, strat, results, success},
   thm2 = PartitionBijections`VerifyTheorem2[10, 5];
   glaisher = PartitionBijections`VerifyGlaisher[10, 5];
   strat = PartitionBijections`VerifyStratification[10, 5];
-  results = <|"Theorem4" -> thm4, "Theorem2" -> thm2, "Glaisher" -> glaisher, "Stratification" -> strat|>;
+  gfs = PartitionBijections`VerifyGeneratingFunctions[10, 5];
+  results = <|"Theorem4" -> thm4, "Theorem2" -> thm2, "Glaisher" -> glaisher, "Stratification" -> strat, "Generating" -> gfs|>;
   success = And @@ (Lookup[#, "Success"] & /@ Values[results]);
   Print["Verification summary: ", results];
   If[success, Exit[0], Exit[1]]

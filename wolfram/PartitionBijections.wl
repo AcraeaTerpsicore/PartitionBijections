@@ -18,6 +18,8 @@ BPrimePartitionQ::usage = "BPrimePartitionQ[partition, k] tests the B'_k(n) cons
 BPrimePartitions::usage = "BPrimePartitions[n, k] lists all partitions in B'_k(n).";
 BPrimeKiPartitionQ::usage = "BPrimeKiPartitionQ[partition, k, i] tests whether the largest part equals ki-1.";
 BPrimeKiPartitions::usage = "BPrimeKiPartitions[n, k, i] lists all partitions in B'_{k,i}(n).";
+CkGeneratingSeries::usage = "CkGeneratingSeries[k, order] returns the truncated series for C_k(n)'s generating function up to q^order.";
+BPrimeGeneratingSeries::usage = "BPrimeGeneratingSeries[k, order] returns the truncated series for B'_k(n)'s generating function up to q^order.";
 
 PsiEkToBk::usage = "PsiEkToBk[partition, k] applies the bijection ψ: E_k(n) -> B_k(n).";
 PsiBkToEk::usage = "PsiBkToEk[partition, k] applies ψ^{-1}: B_k(n) -> E_k(n).";
@@ -34,6 +36,7 @@ VerifyTheorem4::usage = "VerifyTheorem4[maxN, maxK] exhaustively validates ψ fo
 VerifyTheorem2::usage = "VerifyTheorem2[maxN, maxK] exhaustively validates φ for 1<=n<=maxN and 2<=k<=maxK.";
 VerifyGlaisher::usage = "VerifyGlaisher[maxN, maxK] exhaustively validates the Glaisher bijection between A_k(n) and B_k(n).";
 VerifyStratification::usage = "VerifyStratification[maxN, maxK] confirms the disjoint union decompositions B'_k(n)=\\cup_i B'_{k,i}(n) and C_k(n)=\\cup_i C_{k,i}(n).";
+VerifyGeneratingFunctions::usage = "VerifyGeneratingFunctions[maxN, maxK] compares the symbolic generating series with enumerated counts for B'_k and C_k.";
 
 Begin["`Private`"];
 
@@ -146,6 +149,17 @@ CkIPartitions[n_Integer?Positive, k_Integer?Positive, i_Integer?Positive] := Sel
   CkIPartitionQ[#, k, i] &
 ];
 
+ClearAll[CkGeneratingSeries];
+CkGeneratingSeries[k_Integer?Positive, order_Integer?NonNegative, var_: q] := Module[
+  {maxI, expr},
+  maxI = Ceiling[order/k] + 1;
+  expr = Sum[
+    QPochhammer[var^k, var^k, i] / QPochhammer[var, var, i] * var^(k i) / QPochhammer[var^(i + 1), var, (k - 1) i],
+    {i, 0, maxI}
+  ];
+  Series[expr, {var, 0, order}]
+];
+
 ClearAll[BPrimePartitionQ];
 BPrimePartitionQ[partition_List, k_Integer?Positive] := Module[
   {m},
@@ -171,6 +185,17 @@ BPrimeKiPartitionQ[partition_List, k_Integer?Positive, i_Integer?Positive] := Mo
 BPrimeKiPartitions[n_Integer?NonNegative, k_Integer?Positive, i_Integer?Positive] := Select[
   BPrimePartitions[n, k],
   BPrimeKiPartitionQ[#, k, i] &
+];
+
+ClearAll[BPrimeGeneratingSeries];
+BPrimeGeneratingSeries[k_Integer?Positive, order_Integer?NonNegative, var_: q] := Module[
+  {maxI, expr},
+  maxI = Ceiling[(order + 1)/k] + 1;
+  expr = Sum[
+    QPochhammer[var^k, var^k, i - 1] * var^(k i - 1) / QPochhammer[var, var, k i - 1],
+    {i, 1, maxI}
+  ];
+  Series[expr, {var, 0, order}]
 ];
 
 ClearAll[PsiEkToBk];
@@ -235,6 +260,17 @@ PhiBPrimeToCk::domain = "The partition `1` is not in B'_k(n) for k = `2`.";
 
 ClearAll[partitionKey];
 partitionKey[partition_List] := StringRiffle[partition, ","];
+
+ClearAll[seriesCoefficientList];
+seriesCoefficientList[series_SeriesData, var_, maxOrder_Integer?NonNegative] := Table[
+  SeriesCoefficient[series, {var, 0, n}],
+  {n, 0, maxOrder}
+];
+seriesCoefficientList[expr_, var_, maxOrder_Integer?NonNegative] := seriesCoefficientList[
+  Series[expr, {var, 0, maxOrder}],
+  var,
+  maxOrder
+];
 
 scanFailures[pairs_, forward_, backward_, k_] := Module[
   {forwardImages, backwardImages},
@@ -340,6 +376,28 @@ VerifyStratification[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
       compare[cSet, unionC, <|"Family" -> "Ck", "n" -> n, "k" -> k|>];
     ],
     {n, 0, maxN}, {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+ClearAll[VerifyGeneratingFunctions];
+VerifyGeneratingFunctions[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
+  {failures = {}, checked = 0, var = Unique["q"], seriesB, seriesC, coeffB, coeffC, countsB, countsC},
+  Do[
+    checked++;
+    seriesB = BPrimeGeneratingSeries[k, maxN, var];
+    coeffB = seriesCoefficientList[seriesB, var, maxN];
+    countsB = Table[Length[BPrimePartitions[n, k]], {n, 0, maxN}];
+    If[coeffB =!= countsB,
+      AppendTo[failures, <|"Family" -> "BPrime", "k" -> k, "Mismatch" -> {coeffB, countsB}|>]
+    ];
+    seriesC = CkGeneratingSeries[k, maxN, var];
+    coeffC = Table[SeriesCoefficient[seriesC, {var, 0, n}], {n, 1, maxN}];
+    countsC = Table[Length[CkPartitions[n, k]], {n, 1, maxN}];
+    If[coeffC =!= countsC,
+      AppendTo[failures, <|"Family" -> "Ck", "k" -> k, "Mismatch" -> {coeffC, countsC}|>]
+    ],
+    {k, 2, maxK}
   ];
   <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
 ];

@@ -1,14 +1,14 @@
 # Generalizations of Euler's Theorem
 
 ## Overview
-- `wolfram/PartitionBijections.wl` implements the partition families $A_k(n)$, $B_k(n)$, $E_k(n)$, $C_k(n)$, $B'_k(n)$ and the stratified subsets $B'_{k,i}(n)$, $C_{k,i}(n)$ along with the bijections $\psi$, $\phi$, and Glaisher’s map between $A_k$ and $B_k$ from the reference paper *Generalizations of Euler's Theorem to $k$-regular partitions*.
+- `wolfram/PartitionBijections.wl` implements the partition families $A_k(n)$, $B_k(n)$, $E_k(n)$, $C_k(n)$, $B'_k(n)$, the stratified subsets $B'_{k,i}(n)$, $C_{k,i}(n)$, and the Section 3 generating functions along with the bijections $\psi$, $\phi$, and Glaisher’s map between $A_k$ and $B_k$ from the reference paper [*Generalizations of Euler's Theorem to $k$-regular partitions*](https://arxiv.org/abs/2511.14594).
 - Every public symbol follows Mathematica's package pattern so it can be loaded via `Get`/`Needs` inside `wolframscript` or Mathematica notebooks.
 - Verification utilities exhaustively check the stated bijections for bounded values of $n$ and $k$ and are designed to be easily adjustable.
 - Reference: [Generalizations of Euler's Theorem to k-regular partitions](https://arxiv.org/abs/2511.14594)
 
 ## Layout
-- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), and the bijections $\psi$, $\phi`, and `GlaisherAkToBk` plus their inverses.
-- `wolfram/RunVerification.wl` – calls `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, and `VerifyStratification` over configurable ranges; exits with status $0$ on success.
+- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), generating-function helpers (`BPrimeGeneratingSeries`, `CkGeneratingSeries`), and the bijections $\psi$, $\phi$, and `GlaisherAkToBk` plus their inverses.
+- `wolfram/RunVerification.wl` – calls `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, and `VerifyGeneratingFunctions` over configurable ranges; exits with status $0$ on success.
 - `FORMULAS.md` – LaTeX-written definitions of the partition families and bijections implemented in the code.
 - `TEST_SUMMARY.md` – record of the automated verification that was executed for this delivery.
 
@@ -39,11 +39,12 @@ To change the verification depth, edit the arguments in `wolfram/RunVerification
   PartitionBijections`GlaisherAkToBk[{6, 6, 3, 3, 1}, 2]
   PartitionBijections`BPrimeKiPartitions[26, 3, 3]
   PartitionBijections`CkIPartitions[27, 3, 3]
+  SeriesCoefficient[PartitionBijections`BPrimeGeneratingSeries[3, 12], {q, 0, 9}]
+  Normal[PartitionBijections`CkGeneratingSeries[3, 8]]
   ```
 
-The verification helpers `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, and `VerifyStratification` return associations documenting whether the exhaustive checks succeeded plus any counterexamples if a failure occurs.
+The verification helpers `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, and `VerifyGeneratingFunctions` return associations documenting whether the exhaustive checks succeeded plus any counterexamples if a failure occurs.
 
 ## Future Extensions
-- [ ] Generating-function utilities (status: planned) – expose routines that build the $q$-series $\sum_{n\ge0}B'_k(n)q^n$ and $\sum_{n\ge0}C_k(n)q^n$ from Section 3, enabling symbolic verification of Theorem 2’s analytic proof.
 - [ ] $k=2$ specialization helpers (status: planned) – provide convenience functions for $C(n)$ and $D(n)$ from Theorem 0.1 so that the classical Euler/Andrews–Kumar–Yee identities can be checked alongside the $k$-generalizations.
 - [ ] Bijection tracing utilities (status: planned) – surface functions that return the intermediate $\alpha$- and $\beta$-decompositions appearing in Section 2 so users can inspect every step of $\psi$ and $\phi$.
