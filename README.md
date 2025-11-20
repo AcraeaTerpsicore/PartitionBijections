@@ -4,6 +4,7 @@
 - `wolfram/PartitionBijections.wl` implements the partition families $A_k(n)$, $B_k(n)$, $E_k(n)$, $C_k(n)$, $B'_k(n)$ and the stratified subsets $B'_{k,i}(n)$, $C_{k,i}(n)$ along with the bijections $\psi$, $\phi$, and Glaisher’s map between $A_k$ and $B_k$ from the reference paper *Generalizations of Euler's Theorem to $k$-regular partitions*.
 - Every public symbol follows Mathematica's package pattern so it can be loaded via `Get`/`Needs` inside `wolframscript` or Mathematica notebooks.
 - Verification utilities exhaustively check the stated bijections for bounded values of $n$ and $k$ and are designed to be easily adjustable.
+- Reference: [Generalizations of Euler's Theorem to k-regular partitions](https://arxiv.org/abs/2511.14594)
 
 ## Layout
 - `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), and the bijections $\psi$, $\phi`, and `GlaisherAkToBk` plus their inverses.
