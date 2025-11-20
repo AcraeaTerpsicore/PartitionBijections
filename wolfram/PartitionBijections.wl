@@ -5,6 +5,9 @@ BeginPackage["PartitionBijections`"];
 KRegularPartitionQ::usage = "KRegularPartitionQ[partition, k] tests whether the partition is k-regular.";
 KRegularPartitions::usage = "KRegularPartitions[n, k] lists all k-regular partitions of n.";
 
+AkPartitionQ::usage = "AkPartitionQ[partition, k] tests whether the partition is k-distinct (A_k).";
+AkPartitions::usage = "AkPartitions[n, k] lists all partitions in A_k(n).";
+
 EkPartitionQ::usage = "EkPartitionQ[partition, k] tests the E_k(n) conditions.";
 EkPartitions::usage = "EkPartitions[n, k] lists all partitions in E_k(n).";
 
@@ -17,11 +20,15 @@ BPrimePartitions::usage = "BPrimePartitions[n, k] lists all partitions in B'_k(n
 PsiEkToBk::usage = "PsiEkToBk[partition, k] applies the bijection ψ: E_k(n) -> B_k(n).";
 PsiBkToEk::usage = "PsiBkToEk[partition, k] applies ψ^{-1}: B_k(n) -> E_k(n).";
 
+GlaisherAkToBk::usage = "GlaisherAkToBk[partition, k] applies Glaisher's bijection from A_k(n) to B_k(n).";
+GlaisherBkToAk::usage = "GlaisherBkToAk[partition, k] applies the inverse bijection from B_k(n) to A_k(n).";
+
 PhiCkToBPrime::usage = "PhiCkToBPrime[partition, k] applies the bijection φ: C_k(n+1) -> B'_k(n).";
 PhiBPrimeToCk::usage = "PhiBPrimeToCk[partition, k] applies φ^{-1}: B'_k(n) -> C_k(n+1).";
 
 VerifyTheorem4::usage = "VerifyTheorem4[maxN, maxK] exhaustively validates ψ for 1<=n<=maxN and 2<=k<=maxK.";
 VerifyTheorem2::usage = "VerifyTheorem2[maxN, maxK] exhaustively validates φ for 1<=n<=maxN and 2<=k<=maxK.";
+VerifyGlaisher::usage = "VerifyGlaisher[maxN, maxK] exhaustively validates the Glaisher bijection between A_k(n) and B_k(n).";
 
 Begin["`Private`"];
 
@@ -45,7 +52,7 @@ alphaDecomposition[t_Integer?Positive, k_Integer?Positive] := Module[
 ];
 
 rebuildFromMultiplicity[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Positive, threshold_, comparator_] := Module[
-  {parts = {}, remaining = f, t = 0, partSize, digit},
+  {parts = {}, remaining = f, t = 0, digit},
   While[comparator[k^t s, threshold],
     digit = Mod[remaining, k];
     remaining = Quotient[remaining, k];
@@ -53,6 +60,17 @@ rebuildFromMultiplicity[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Pos
     t++
   ];
   If[remaining > 0, parts = Join[parts, ConstantArray[s k^t, remaining]]];
+  parts
+];
+
+expandMultiplicityToAk[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Positive] := Module[
+  {parts = {}, remaining = f, t = 0, digit},
+  While[remaining > 0,
+    digit = Mod[remaining, k];
+    remaining = Quotient[remaining, k];
+    If[digit > 0, parts = Join[parts, ConstantArray[s k^t, digit]]];
+    t++
+  ];
   parts
 ];
 
@@ -66,6 +84,18 @@ KRegularPartitionQ[partition_List, k_Integer?Positive] := And[
 KRegularPartitions[n_Integer?NonNegative, k_Integer?Positive] := Select[
   IntegerPartitions[n],
   KRegularPartitionQ[#, k] &
+];
+
+ClearAll[AkPartitionQ];
+AkPartitionQ[partition_List, k_Integer?Positive] := And[
+  partition =!= {},
+  VectorQ[partition, IntegerQ[#] && # > 0 &],
+  AllTrue[Counts[partition], # <= k - 1 &]
+];
+
+AkPartitions[n_Integer?NonNegative, k_Integer?Positive] := Select[
+  IntegerPartitions[n],
+  AkPartitionQ[#, k] &
 ];
 
 ClearAll[EkPartitionQ];
@@ -136,6 +166,20 @@ PsiBkToEk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k
 ];
 PsiBkToEk[partition_List, k_Integer?Positive] := (Message[PsiBkToEk::domain, partition, k]; $Failed);
 PsiBkToEk::domain = "The partition `1` is not in B_k(n) for k = `2`.";
+
+ClearAll[GlaisherAkToBk];
+GlaisherAkToBk[partition_List, k_Integer?Positive] /; AkPartitionQ[partition, k] := canonicalPartition[
+  Flatten[alphaDecomposition[#, k] & /@ partition]
+];
+GlaisherAkToBk[partition_List, k_Integer?Positive] := (Message[GlaisherAkToBk::domain, partition, k]; $Failed);
+GlaisherAkToBk::domain = "The partition `1` is not in A_k(n) for k = `2`.";
+
+ClearAll[GlaisherBkToAk];
+GlaisherBkToAk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k] := canonicalPartition[
+  Flatten[expandMultiplicityToAk[#[[1]], #[[2]], k] & /@ Tally[partition]]
+];
+GlaisherBkToAk[partition_List, k_Integer?Positive] := (Message[GlaisherBkToAk::domain, partition, k]; $Failed);
+GlaisherBkToAk::domain = "The partition `1` is not in B_k(n) for k = `2`.";
 
 ClearAll[PhiCkToBPrime];
 PhiCkToBPrime[partition_List, k_Integer?Positive] /; CkPartitionQ[partition, k] := Module[
@@ -221,6 +265,30 @@ VerifyTheorem2[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
       ]
     ],
     {n, 0, maxN}, {k, 2, maxK}
+  ];
+  <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
+];
+
+ClearAll[VerifyGlaisher];
+VerifyGlaisher[maxN_Integer?Positive, maxK_Integer?Positive] := Module[
+  {failures = {}, checked = 0, details},
+  Do[
+    With[{a = AkPartitions[n, k], b = KRegularPartitions[n, k]},
+      checked++;
+      If[Length[a] =!= Length[b],
+        AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Cardinality mismatch"|>],
+        details = scanFailures[
+          <|"Domain" -> a, "Codomain" -> b|>,
+          (GlaisherAkToBk[#, k] &),
+          (GlaisherBkToAk[#, k] &),
+          k
+        ];
+        If[!And @@ Values[details],
+          AppendTo[failures, <|"n" -> n, "k" -> k, "Reason" -> "Bijection failure", "Details" -> details|>]
+        ]
+      ]
+    ],
+    {n, 1, maxN}, {k, 2, maxK}
   ];
   <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
 ];
