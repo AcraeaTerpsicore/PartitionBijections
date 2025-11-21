@@ -20,6 +20,9 @@ BPrimeKiPartitionQ::usage = "BPrimeKiPartitionQ[partition, k, i] tests whether t
 BPrimeKiPartitions::usage = "BPrimeKiPartitions[n, k, i] lists all partitions in B'_{k,i}(n).";
 CkGeneratingSeries::usage = "CkGeneratingSeries[k, order] returns the truncated series for C_k(n)'s generating function up to q^order.";
 BPrimeGeneratingSeries::usage = "BPrimeGeneratingSeries[k, order] returns the truncated series for B'_k(n)'s generating function up to q^order.";
+PartitionFamilyCounts::usage = "PartitionFamilyCounts[k, n] summaries the cardinalities of the main families at (k,n).";
+PartitionFamilyTable::usage = "PartitionFamilyTable[k, n] lists the partitions in each family at (k,n).";
+PartitionFamilyDashboard::usage = "PartitionFamilyDashboard[k, maxN] aggregates PartitionFamilyCounts for 0<=n<=maxN.";
 
 PsiEkToBk::usage = "PsiEkToBk[partition, k] applies the bijection ψ: E_k(n) -> B_k(n).";
 PsiBkToEk::usage = "PsiBkToEk[partition, k] applies ψ^{-1}: B_k(n) -> E_k(n).";
@@ -445,6 +448,36 @@ VerifyAndrewsKumarYee[maxN_Integer?NonNegative] := Module[
   ];
   <|"Success" -> failures === {}, "CheckedCases" -> checked, "Failures" -> failures|>
 ];
+
+ClearAll[partitionFamilyData];
+partitionFamilyData[k_Integer?Positive, n_Integer?NonNegative] := Module[
+  {ak, bk, ek, ck, bprime},
+  ak = AkPartitions[n, k];
+  bk = KRegularPartitions[n, k];
+  ek = If[n >= 1, EkPartitions[n, k], {}];
+  ck = If[n >= 1, CkPartitions[n, k], {}];
+  bprime = BPrimePartitions[n, k];
+  <|
+    "n" -> n,
+    "A_k" -> ak,
+    "B_k" -> bk,
+    "E_k" -> ek,
+    "C_k" -> ck,
+    "B'_k" -> bprime
+  |>
+];
+
+ClearAll[PartitionFamilyTable];
+PartitionFamilyTable[k_Integer?Positive, n_Integer?NonNegative] := partitionFamilyData[k, n];
+
+ClearAll[PartitionFamilyCounts];
+PartitionFamilyCounts[k_Integer?Positive, n_Integer?NonNegative] := Module[
+  {data = partitionFamilyData[k, n]},
+  Join[<|"n" -> data["n"]|>, Map[Length, KeyDrop[data, {"n"}]]]
+];
+
+ClearAll[PartitionFamilyDashboard];
+PartitionFamilyDashboard[k_Integer?Positive, maxN_Integer?NonNegative] := PartitionFamilyCounts[k, #] & /@ Range[0, maxN];
 
 End[];
 
