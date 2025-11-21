@@ -43,6 +43,10 @@ VerifyGeneratingFunctions::usage = "VerifyGeneratingFunctions[maxN, maxK] compar
 AndrewsKumarYeeCPartitions::usage = "AndrewsKumarYeeCPartitions[n] lists C(n) from Theorem 0.1 (largest part even, parts <= half largest distinct).";
 AndrewsKumarYeeDPartitions::usage = "AndrewsKumarYeeDPartitions[n] lists D(n) from Theorem 0.1 (smallest part repeated twice, others distinct).";
 VerifyAndrewsKumarYee::usage = "VerifyAndrewsKumarYee[maxN] checks #C(n)=#B(n) and 2*C(n)=#D(n+1).";
+TracePsiEkToBk::usage = "TracePsiEkToBk[partition, k] shows the α-decompositions applied when mapping E_k(n) to B_k(n).";
+TracePsiBkToEk::usage = "TracePsiBkToEk[partition, k] shows the β-decompositions applied when mapping B_k(n) to E_k(n).";
+TracePhiCkToBPrime::usage = "TracePhiCkToBPrime[partition, k] shows the α-decompositions for φ: C_k(n+1) -> B'_k(n).";
+TracePhiBPrimeToCk::usage = "TracePhiBPrimeToCk[partition, k] shows the β-decompositions for φ^{-1}: B'_k(n) -> C_k(n+1).";
 
 Begin["`Private`"];
 
@@ -63,6 +67,16 @@ splitOffKPower[t_Integer?Positive, k_Integer?Positive] := Module[
 alphaDecomposition[t_Integer?Positive, k_Integer?Positive] := Module[
   {data = splitOffKPower[t, k]},
   ConstantArray[data["Base"], k^data["Power"]]
+];
+
+alphaTrace[t_Integer?Positive, k_Integer?Positive] := Module[
+  {data = splitOffKPower[t, k]},
+  <|
+    "Part" -> t,
+    "kPower" -> data["Power"],
+    "Base" -> data["Base"],
+    "Output" -> alphaDecomposition[t, k]
+  |>
 ];
 
 rebuildFromMultiplicity[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Positive, threshold_, comparator_] := Module[
@@ -211,6 +225,13 @@ PsiEkToBk[partition_List, k_Integer?Positive] /; EkPartitionQ[partition, k] := c
 PsiEkToBk[partition_List, k_Integer?Positive] := (Message[PsiEkToBk::domain, partition, k]; $Failed);
 PsiEkToBk::domain = "The partition `1` is not in E_k(n) for k = `2`.";
 
+ClearAll[TracePsiEkToBk];
+TracePsiEkToBk[partition_List, k_Integer?Positive] /; EkPartitionQ[partition, k] := Module[
+  {blocks = alphaTrace[#, k] & /@ partition},
+  <|"Input" -> partition, "AlphaBlocks" -> blocks, "Output" -> PsiEkToBk[partition, k]|>
+];
+TracePsiEkToBk[partition_List, k_Integer?Positive] := (Message[PsiEkToBk::domain, partition, k]; $Failed);
+
 ClearAll[PsiBkToEk];
 PsiBkToEk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k] := Module[
   {sorted = Sort[partition, Greater], mu1, i, counts, rebuilt},
@@ -224,6 +245,26 @@ PsiBkToEk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k
 ];
 PsiBkToEk[partition_List, k_Integer?Positive] := (Message[PsiBkToEk::domain, partition, k]; $Failed);
 PsiBkToEk::domain = "The partition `1` is not in B_k(n) for k = `2`.";
+
+ClearAll[TracePsiBkToEk];
+TracePsiBkToEk[partition_List, k_Integer?Positive] /; KRegularPartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], mu1, i, counts, blockTraces},
+  mu1 = First[sorted];
+  i = Ceiling[mu1/k];
+  counts = Tally[sorted];
+  blockTraces = betaDecompositionTrace[#[[1]], #[[2]], k, i, (#1 < #2) &] & /@ counts;
+  <|
+    "Input" -> sorted,
+    "LargestPart" -> mu1,
+    "Threshold" -> i - 1,
+    "Blocks" -> MapThread[
+      <|"Part" -> #1[[1]], "Multiplicity" -> #1[[2]], "Digits" -> #2["Digits"], "Trace" -> #2["Trace"], "OutputParts" -> #2["Parts"]|> &,
+      {counts, blockTraces}
+    ],
+    "Output" -> PsiBkToEk[partition, k]
+  |>
+];
+TracePsiBkToEk[partition_List, k_Integer?Positive] := (Message[PsiBkToEk::domain, partition, k]; $Failed);
 
 ClearAll[GlaisherAkToBk];
 GlaisherAkToBk[partition_List, k_Integer?Positive] /; AkPartitionQ[partition, k] := canonicalPartition[
@@ -249,6 +290,23 @@ PhiCkToBPrime[partition_List, k_Integer?Positive] /; CkPartitionQ[partition, k] 
 PhiCkToBPrime[partition_List, k_Integer?Positive] := (Message[PhiCkToBPrime::domain, partition, k]; $Failed);
 PhiCkToBPrime::domain = "The partition `1` is not in C_k(n) for k = `2`.";
 
+ClearAll[TracePhiCkToBPrime];
+TracePhiCkToBPrime[partition_List, k_Integer?Positive] /; CkPartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], largest, tail, blocks},
+  sorted = Sort[partition, Greater];
+  largest = First[sorted];
+  tail = Rest[sorted];
+  blocks = alphaTrace[#, k] & /@ tail;
+  <|
+    "Input" -> partition,
+    "LargestPart" -> largest,
+    "LargestPartImage" -> largest - 1,
+    "TailAlphaBlocks" -> blocks,
+    "Output" -> PhiCkToBPrime[partition, k]
+  |>
+];
+TracePhiCkToBPrime[partition_List, k_Integer?Positive] := (Message[PhiCkToBPrime::domain, partition, k]; $Failed);
+
 ClearAll[PhiBPrimeToCk];
 PhiBPrimeToCk[partition_List, k_Integer?Positive] /; BPrimePartitionQ[partition, k] := Module[
   {sorted = Sort[partition, Greater], mu1, lambda1, i, counts, rebuilt},
@@ -264,6 +322,28 @@ PhiBPrimeToCk[partition_List, k_Integer?Positive] /; BPrimePartitionQ[partition,
 PhiBPrimeToCk[partition_List, k_Integer?Positive] := (Message[PhiBPrimeToCk::domain, partition, k]; $Failed);
 PhiBPrimeToCk::domain = "The partition `1` is not in B'_k(n) for k = `2`.";
 
+ClearAll[TracePhiBPrimeToCk];
+TracePhiBPrimeToCk[partition_List, k_Integer?Positive] /; BPrimePartitionQ[partition, k] := Module[
+  {sorted = Sort[partition, Greater], mu1, lambda1, i, counts, blockTraces},
+  sorted = Sort[partition, Greater];
+  mu1 = First[sorted];
+  lambda1 = mu1 + 1;
+  i = Quotient[lambda1, k];
+  counts = Tally[Rest[sorted]];
+  blockTraces = betaDecompositionTrace[#[[1]], #[[2]], k, i, (#1 <= #2) &] & /@ counts;
+  <|
+    "Input" -> partition,
+    "LargestPart" -> mu1,
+    "RecoveredLargestPart" -> lambda1,
+    "Blocks" -> MapThread[
+      <|"Part" -> #1[[1]], "Multiplicity" -> #1[[2]], "Digits" -> #2["Digits"], "Trace" -> #2["Trace"], "OutputParts" -> #2["Parts"]|> &,
+      {counts, blockTraces}
+    ],
+    "Output" -> PhiBPrimeToCk[partition, k]
+  |>
+];
+TracePhiBPrimeToCk[partition_List, k_Integer?Positive] := (Message[PhiBPrimeToCk::domain, partition, k]; $Failed);
+
 ClearAll[partitionKey];
 partitionKey[partition_List] := StringRiffle[partition, ","];
 
@@ -276,6 +356,24 @@ seriesCoefficientList[expr_, var_, maxOrder_Integer?NonNegative] := seriesCoeffi
   Series[expr, {var, 0, maxOrder}],
   var,
   maxOrder
+];
+
+ClearAll[betaDecompositionTrace];
+betaDecompositionTrace[s_Integer?Positive, f_Integer?NonNegative, k_Integer?Positive, threshold_, comparator_] := Module[
+  {parts = {}, remaining = f, t = 0, trace = {}, digit, within, digits = {}},
+  While[comparator[k^t s, threshold],
+    digit = Mod[remaining, k];
+    remaining = Quotient[remaining, k];
+    AppendTo[digits, digit];
+    within = True;
+    If[digit > 0, parts = Join[parts, ConstantArray[s k^t, digit]]];
+    AppendTo[trace, <|"Power" -> t, "Digit" -> digit, "Part" -> s k^t, "WithinThreshold" -> within|>];
+    t++
+  ];
+  AppendTo[digits, remaining];
+  If[remaining > 0, parts = Join[parts, ConstantArray[s k^t, remaining]]];
+  AppendTo[trace, <|"Power" -> t, "Digit" -> remaining, "Part" -> s k^t, "WithinThreshold" -> False|>];
+  <|"Parts" -> parts, "Trace" -> trace, "Digits" -> digits|>
 ];
 
 scanFailures[pairs_, forward_, backward_, k_] := Module[

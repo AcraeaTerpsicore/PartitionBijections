@@ -6,7 +6,7 @@
 - Verification utilities exhaustively check the stated bijections for bounded values of $n$ and $k$ and are designed to be easily adjustable.
 
 ## Layout
-- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), generating-function helpers (`BPrimeGeneratingSeries`, `CkGeneratingSeries`), Andrews–Kumar–Yee helpers (`AndrewsKumarYeeCPartitions`, `AndrewsKumarYeeDPartitions`), enumerative dashboards (`PartitionFamilyCounts`, `PartitionFamilyTable`, `PartitionFamilyDashboard`), and the bijections $\psi$, $\phi$, and `GlaisherAkToBk` plus their inverses.
+- `wolfram/PartitionBijections.wl` – package with predicates (e.g. `EkPartitionQ`, `AkPartitionQ`, `BPrimeKiPartitionQ`, `CkIPartitionQ`), enumerators (e.g. `CkPartitions`, `AkPartitions`, `BPrimeKiPartitions`, `CkIPartitions`), generating-function helpers (`BPrimeGeneratingSeries`, `CkGeneratingSeries`), Andrews–Kumar–Yee helpers (`AndrewsKumarYeeCPartitions`, `AndrewsKumarYeeDPartitions`), enumerative dashboards (`PartitionFamilyCounts`, `PartitionFamilyTable`, `PartitionFamilyDashboard`), tracing utilities (`TracePsiEkToBk`, `TracePsiBkToEk`, `TracePhiCkToBPrime`, `TracePhiBPrimeToCk`), and the bijections $\psi$, $\phi$, and `GlaisherAkToBk` plus their inverses.
 - `wolfram/RunVerification.wl` – calls `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, `VerifyGeneratingFunctions`, and `VerifyAndrewsKumarYee` over configurable ranges; exits with status $0$ on success.
 - `FORMULAS.md` – LaTeX-written definitions of the partition families and bijections implemented in the code.
 - `TEST_SUMMARY.md` – record of the automated verification that was executed for this delivery.
@@ -44,11 +44,12 @@ To change the verification depth, edit the arguments in `wolfram/RunVerification
   AndrewsKumarYeeDPartitions[7]
   Dataset[PartitionBijections`PartitionFamilyDashboard[3, 8]]
   PartitionBijections`PartitionFamilyTable[3, 6]
+  PartitionBijections`TracePsiEkToBk[{7, 6, 6, 3, 2, 2, 1, 1}, 3]
+  PartitionBijections`TracePhiBPrimeToCk[{8, 2, 2, Sequence @@ Table[1, {14}]}, 3]
   ```
 
 The verification helpers `VerifyTheorem4`, `VerifyTheorem2`, `VerifyGlaisher`, `VerifyStratification`, `VerifyGeneratingFunctions`, and `VerifyAndrewsKumarYee` return associations documenting whether the exhaustive checks succeeded plus any counterexamples if a failure occurs.
 
 ## Future Extensions
-- [ ] Bijection tracing utilities (status: planned) – surface functions that return the intermediate $\alpha$- and $\beta$-decompositions appearing in Section 2 so users can inspect every step of $\psi$ and $\phi$.
 - [ ] Weighted statistics (status: planned) – add functions to compute hook-length counts or other statistics mentioned in the references (e.g., Ballantine et al., Kim, Singh–Barman) restricted to $k$-regular/$k$-distinct partitions.
 - [ ] Generating-function proofs for $C_k/B'_k$ (status: planned) – implement symbolic manipulations that automatically transform $\sum B'_k(n)q^{n+1}$ into $\sum C_k(n)q^n$ following Equation (2.5) to cross-check the analytic proof steps.
